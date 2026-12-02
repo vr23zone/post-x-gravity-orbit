@@ -18,6 +18,9 @@ const postPath = join(repoRoot, "POST.json");
 
 // Fail loudly on a missing or malformed POST.json instead of shipping
 // an empty output: a post the house cannot read scores nothing.
+// A placeholder address is not a post yet, so warn but still copy:
+// the entrypoint gate must run before the post exists (the finisher
+// replaces the placeholder with the live post's address).
 const raw = readFileSync(postPath, "utf8");
 const parsed = JSON.parse(raw);
 if (!parsed || typeof parsed.url !== "string" || !/^https:\/\/(x\.com|twitter\.com)\//.test(parsed.url)) {
@@ -25,10 +28,12 @@ if (!parsed || typeof parsed.url !== "string" || !/^https:\/\/(x\.com|twitter\.c
 }
 const statusId = parsed.url.match(/\/status\/(\d+)/);
 if (!statusId) {
-  throw new Error("POST.json url has no /status/<digits> id");
+  console.error("warning: POST.json still holds the starter placeholder — replace it with the live post's address before submitting");
+} else {
+  console.log("post status id: " + statusId[1]);
 }
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 mkdirSync(outDir, { recursive: true });
 copyFileSync(postPath, join(outDir, "POST.json"));
-console.log("copied POST.json -> " + join(outDir, "POST.json") + " (status " + statusId[1] + ")");
+console.log("copied POST.json -> " + join(outDir, "POST.json") + (statusId ? " (status " + statusId[1] + ")" : " (placeholder — no status id yet)"));
