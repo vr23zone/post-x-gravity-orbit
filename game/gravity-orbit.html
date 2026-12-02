@@ -28,7 +28,7 @@
 const cv = document.getElementById("game");
 const ctx = cv.getContext("2d");
 const W = 1080, H = 1920;
-const CX = W / 2, CY = H * 0.44;          // planet centre
+const CX = W / 2, CY = H * 0.47;          // planet centre (lowered for balance)
 const PLANET_R = 150;                     // planet radius
 const GUIDE_R = 330;                      // dashed guide ring
 const GM = 39.5e6;                        // gravity constant (px^3 / s^2)
@@ -39,6 +39,7 @@ let score = 0, orbits = 0, launched = 0, hits = 0, best = 0;
 let sats = [];                            // {x,y,vx,vy,angle,swept,trail[],hue}
 let junk = [];                            // {r0,amp,w,phase,ang,spin,size,hue}
 let parts = [];                           // explosion / orbit sparkles
+let rings = [];                           // expanding launch rings
 let flashes = [];                         // floating "+1" texts
 let shake = 0, lastLaunch = -9, elapsed = 0;
 let audio = null;
@@ -86,6 +87,7 @@ function launch(x, y) {
   sats.push({ x, y, vx: -uy * v, vy: ux * v,          // tangential velocity
     angle: Math.atan2(dy, dx), swept: 0, trail: [],
     hue: 180 + Math.random() * 140 });
+  rings.push({ x, y, t: 0, life: 0.55 });          // launch shockwave ring
   lastLaunch = elapsed; launched++;
   return true;
 }
@@ -152,6 +154,10 @@ function step(dt) {
   for (let i = flashes.length - 1; i >= 0; i--) {
     flashes[i].t += dt;
     if (flashes[i].t >= flashes[i].life) flashes.splice(i, 1);
+  }
+  for (let i = rings.length - 1; i >= 0; i--) {
+    rings[i].t += dt;
+    if (rings[i].t >= rings[i].life) rings.splice(i, 1);
   }
   if (shake > 0) shake = Math.max(0, shake - dt * 26);
 }
@@ -236,6 +242,14 @@ function draw() {
     ctx.globalAlpha = 1 - p.t / p.life;
     ctx.fillStyle = "hsl(" + p.hue + ",100%,65%)";
     ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 6.29); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // launch shockwave rings
+  for (const r of rings) {
+    const k = r.t / r.life;
+    ctx.globalAlpha = 0.8 * (1 - k);
+    ctx.strokeStyle = "#8ef7ff"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(r.x, r.y, 18 + k * 90, 0, 6.29); ctx.stroke();
   }
   ctx.globalAlpha = 1;
   // floating texts
